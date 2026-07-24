@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mirai Lex — AI Legal OS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070A14; --bg2:#0B0F1E;
+  --glass:rgba(255,255,255,.045); --glass2:rgba(255,255,255,.07);
+  --stroke:rgba(255,255,255,.09); --stroke2:rgba(255,255,255,.16);
+  --txt:#E9ECF5; --muted:#9AA1B8; --dim:#6B7288;
+  --v:#8B6CFF; --c:#3ED6E0; --grad:linear-gradient(120deg,#8B6CFF 0%,#5E8BFF 55%,#3ED6E0 100%);
+  --ok:#4ADE9C; --warn:#F5C044; --err:#FF6B7A;
+  --r:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);color:var(--txt);
+  font-family:'Inter',sans-serif;font-size:15.5px;line-height:1.6;min-height:100vh;
+  overflow-x:hidden;
+}
+/* ambient mesh */
+body::before{
+  content:'';position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+    radial-gradient(600px 420px at 12% -8%, rgba(139,108,255,.16), transparent 60%),
+    radial-gradient(700px 480px at 95% 8%, rgba(62,214,224,.10), transparent 60%),
+    radial-gradient(800px 600px at 50% 110%, rgba(94,139,255,.08), transparent 60%);
+}
+body::after{
+  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(900px 500px at 50% 0%,#000 0%,transparent 75%);
+  -webkit-mask-image:radial-gradient(900px 500px at 50% 0%,#000 0%,transparent 75%);
+}
+::selection{background:rgba(139,108,255,.4)}
+
+.grad-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mono{font-family:'Space Grotesk',sans-serif}
+
+/* ===== NAV ===== */
+nav.top{
+  position:sticky;top:0;z-index:50;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  background:rgba(7,10,20,.65);border-bottom:1px solid var(--stroke);
+}
+.nwrap{max-width:920px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:flex;align-items:center;gap:11px;font-family:'Space Grotesk';font-weight:600;font-size:1.12rem;letter-spacing:.3px}
+.mark{
+  width:34px;height:34px;border-radius:10px;background:var(--grad);
+  display:grid;place-items:center;font-weight:700;color:#0A0D18;font-size:1.05rem;
+  box-shadow:0 0 22px rgba(139,108,255,.45);
+}
+.logo small{display:block;font-family:'Inter';font-weight:400;font-size:.66rem;letter-spacing:2.4px;text-transform:uppercase;color:var(--dim)}
+.ctx{font-size:.72rem;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);border:1px solid var(--stroke);padding:6px 13px;border-radius:99px;background:var(--glass)}
+
+main{max-width:920px;margin:0 auto;padding:30px 20px 90px}
+
+/* ===== STEP PILLS ===== */
+.steps{display:flex;gap:8px;margin-bottom:30px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.steps::-webkit-scrollbar{display:none}
+.step{
+  flex:1;min-width:104px;display:flex;align-items:center;gap:9px;
+  padding:10px 14px;border-radius:12px;border:1px solid var(--stroke);
+  background:var(--glass);cursor:pointer;font-family:inherit;color:var(--muted);
+  font-size:.8rem;letter-spacing:.3px;transition:border-color .2s,background .2s,transform .15s;
+  white-space:nowrap;
+}
+.step:hover{border-color:var(--stroke2);transform:translateY(-1px)}
+.step .n{
+  font-family:'Space Grotesk';font-size:.7rem;font-weight:600;
+  width:22px;height:22px;border-radius:7px;display:grid;place-items:center;
+  border:1px solid var(--stroke2);color:var(--dim);flex:none;
+}
+.step.active{background:linear-gradient(rgba(139,108,255,.13),rgba(62,214,224,.07));border-color:rgba(139,108,255,.55);color:var(--txt)}
+.step.active .n{background:var(--grad);border:none;color:#0A0D18}
+
+h2{font-family:'Space Grotesk';font-weight:600;font-size:1.65rem;letter-spacing:-.02em;margin-bottom:6px}
+.sub{color:var(--muted);font-size:.92rem;margin-bottom:24px;max-width:60ch}
+
+/* ===== CARDS ===== */
+.card{
+  background:var(--glass);border:1px solid var(--stroke);border-radius:var(--r);
+  padding:22px;margin-bottom:16px;position:relative;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  transition:border-color .2s;
+}
+.card:hover{border-color:var(--stroke2)}
+.card h3{
+  font-family:'Space Grotesk';font-size:.72rem;font-weight:600;letter-spacing:2.2px;
+  text-transform:uppercase;margin-bottom:16px;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+  display:inline-block;
+}
+
+label{display:block;font-size:.76rem;font-weight:500;color:var(--muted);margin:14px 0 6px;letter-spacing:.4px}
+input[type=text],input[type=password],textarea,select{
+  width:100%;padding:11px 14px;border:1px solid var(--stroke);border-radius:11px;
+  font:inherit;font-size:.93rem;background:rgba(0,0,0,.28);color:var(--txt);
+  transition:border-color .2s, box-shadow .2s;
+}
+input::placeholder,textarea::placeholder{color:var(--dim)}
+input:focus,textarea:focus,select:focus{outline:none;border-color:rgba(139,108,255,.65);box-shadow:0 0 0 3px rgba(139,108,255,.14)}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239AA1B8' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+select option{background:#10142A;color:var(--txt)}
+textarea{resize:vertical}
+
+/* ===== BUTTONS ===== */
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--grad);color:#0A0D18;border:none;padding:12px 24px;
+  font:inherit;font-size:.9rem;font-weight:600;letter-spacing:.2px;border-radius:12px;cursor:pointer;
+  box-shadow:0 4px 22px rgba(139,108,255,.35);
+  transition:transform .15s, box-shadow .2s, opacity .2s;
+}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 28px rgba(139,108,255,.5)}
+.btn:active{transform:translateY(0)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.ghost{background:var(--glass2);color:var(--txt);border:1px solid var(--stroke2);box-shadow:none}
+.btn.ghost:hover{border-color:rgba(139,108,255,.5);box-shadow:none}
+.btn.sm{padding:8px 15px;font-size:.8rem;border-radius:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
+
+/* ===== NOTES ===== */
+.note,.alert,.confnote{font-size:.84rem;padding:12px 15px;border-radius:12px;margin:14px 0;border:1px solid}
+.note{background:rgba(94,139,255,.07);border-color:rgba(94,139,255,.25);color:var(--muted)}
+.alert{background:rgba(255,107,122,.07);border-color:rgba(255,107,122,.3);color:#FFB3BC}
+.confnote{background:rgba(245,192,68,.07);border-color:rgba(245,192,68,.3);color:#F0D48A}
+
+/* ===== LISTS ===== */
+.doclist{list-style:none}
+.doclist li{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--stroke);font-size:.88rem;gap:8px;flex-wrap:wrap}
+.doclist li:last-child{border-bottom:none}
+.tag{font-family:'Space Grotesk';font-size:.62rem;letter-spacing:1.4px;background:var(--glass2);border:1px solid var(--stroke2);color:var(--c);padding:3px 9px;border-radius:99px}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}}
+
+.chk{display:flex;align-items:flex-start;gap:11px;padding:10px 12px;font-size:.9rem;border-radius:11px;cursor:pointer;transition:background .15s}
+.chk:hover{background:var(--glass2)}
+.chk input{margin-top:4px;accent-color:#8B6CFF;width:15px;height:15px;flex:none}
+
+.caselist{list-style:none}
+.caselist li{
+  background:var(--glass);border:1px solid var(--stroke);border-radius:var(--r);
+  padding:17px 19px;margin-bottom:11px;cursor:pointer;
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  transition:border-color .2s, transform .15s, background .2s;
+}
+.caselist li:hover{border-color:rgba(139,108,255,.5);transform:translateY(-1px);background:var(--glass2)}
+.caselist .cname{font-weight:600;font-size:.98rem}
+.caselist .cmeta{font-size:.78rem;color:var(--dim);margin-top:2px}
+.badge-draft{font-size:.66rem;letter-spacing:1px;color:var(--ok);border:1px solid rgba(74,222,156,.35);background:rgba(74,222,156,.08);padding:2px 9px;border-radius:99px;margin-left:8px;text-transform:uppercase}
+
+#draftBox{
+  width:100%;min-height:500px;
+  font-family:'Tiro Devanagari Hindi',serif;font-size:1.04rem;line-height:1.85;
+  padding:30px;border-radius:var(--r);
+  background:rgba(0,0,0,.32);border:1px solid var(--stroke);color:var(--txt);
+}
+
+.spinner{display:inline-block;width:15px;height:15px;border:2px solid rgba(139,108,255,.9);border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-3px;margin-right:9px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.status{margin-top:14px;font-size:.88rem;color:var(--muted)}
+.status .err{color:var(--err)}
+
+/* hero on setup */
+.hero{text-align:center;padding:34px 0 30px}
+.hero h1{font-family:'Space Grotesk';font-weight:700;font-size:clamp(2rem,6vw,3rem);letter-spacing:-.03em;line-height:1.12}
+.hero p{color:var(--muted);margin-top:12px;font-size:.95rem}
+.hero .pill{display:inline-flex;align-items:center;gap:7px;font-size:.7rem;letter-spacing:1.6px;text-transform:uppercase;color:var(--c);border:1px solid rgba(62,214,224,.3);background:rgba(62,214,224,.06);padding:6px 15px;border-radius:99px;margin-bottom:20px}
+.hero .pill::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.flow{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:22px;font-family:'Space Grotesk';font-size:.74rem;letter-spacing:1px;color:var(--dim)}
+.flow span{padding:5px 12px;border:1px solid var(--stroke);border-radius:99px;background:var(--glass)}
+.flow em{align-self:center;font-style:normal;color:var(--dim)}
+
+footer{max-width:920px;margin:0 auto;padding:20px;font-size:.72rem;color:var(--dim);border-top:1px solid var(--stroke);text-align:center}
+.hidden{display:none}
+a{color:var(--c);text-decoration:none}
+a:hover{text-decoration:underline}
+
+section{animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+  section{animation:none}.spinner{animation:none}
+  .btn,.step,.caselist li{transition:none}
+}
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="nwrap">
+    <div class="logo"><div class="mark">⚖</div><div>Mirai Lex<small>AI Legal OS</small></div></div>
+    <div class="ctx" id="fileNo">Prototype</div>
+  </div>
+</nav>
+
+<main>
+  <nav class="steps" id="stepStrip" aria-label="Workflow steps">
+    <button class="step" data-view="cases"><span class="n">1</span>Cases</button>
+    <button class="step" data-view="upload"><span class="n">2</span>Documents</button>
+    <button class="step" data-view="facts"><span class="n">3</span>Facts</button>
+    <button class="step" data-view="quest"><span class="n">4</span>Grounds</button>
+    <button class="step" data-view="draft"><span class="n">5</span>Draft</button>
+  </nav>
+
+  <!-- ============ SETUP ============ -->
+  <section id="view-setup" class="hidden">
+    <div class="hero">
+      <div class="pill">AI-Powered Legal Drafting</div>
+      <h1>Think Law.<br><span class="grad-text">Think Mirai.</span></h1>
+      <p>FIR upload karein — court-ready bail application minutes me.</p>
+      <div class="flow">
+        <span>Upload</span><em>→</em><span>Understand</span><em>→</em><span>Analyze</span><em>→</em><span>Draft</span><em>→</em><span>Court Ready</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Google Gemini API Key (Free)</h3>
+      <p style="font-size:.88rem;color:var(--muted)">Mirai Lex aapke browser me chalta hai — koi server nahi. Key sirf aapke device par save hoti hai aur seedha Google ko jaati hai. Free key ke liye: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> kholen → Google account se login → "Create API key" — koi card/paisa nahi lagta.</p>
+      <label for="apiKey">API Key</label>
+      <input type="password" id="apiKey" placeholder="AIza...">
+      <div class="row"><button class="btn" onclick="saveKey()">Save & Continue →</button></div>
+    </div>
+    <div class="note">Disclaimer: Ye AI-assisted drafting tool hai. Har draft file karne se pehle advocate dwara verify karna anivarya hai. Ye legal advice nahi hai.</div>
+  </section>
+
+  <!-- ============ CASES ============ -->
+  <section id="view-cases" class="hidden">
+    <h2>Aapke <span class="grad-text">Cases</span></h2>
+    <p class="sub">Naya case banayein ya purana kholen. Prototype: case data isi browser me save hota hai.</p>
+    <div class="card">
+      <h3>Naya Case</h3>
+      <div class="grid2">
+        <div><label for="ncTitle">Case ka naam</label><input type="text" id="ncTitle" placeholder="State vs. Ram Kumar"></div>
+        <div><label for="ncClient">Client (abhiyukt) ka naam</label><input type="text" id="ncClient" placeholder="Ram Kumar"></div>
+      </div>
+      <div class="row"><button class="btn" onclick="createCase()">+ Case banayein</button></div>
+    </div>
+    <ul class="caselist" id="caseList"></ul>
+    <div class="row"><button class="btn ghost sm" onclick="show('setup')">API key badlein</button></div>
+  </section>
+
+  <!-- ============ UPLOAD ============ -->
+  <section id="view-upload" class="hidden">
+    <h2>Documents <span class="grad-text">Upload</span></h2>
+    <p class="sub">FIR, charge sheet, medical report, witness statements — PDF ya photo (JPG/PNG). Scanned Hindi documents bhi chalenge.</p>
+    <div class="card">
+      <h3>Case Documents</h3>
+      <input type="file" id="fileInput" multiple accept=".pdf,image/jpeg,image/png,image/webp" style="font-size:.88rem;color:var(--muted)">
+      <ul class="doclist" id="docList"></ul>
+      <div class="note">Prototype limitation: files browser memory me rehti hain — page refresh par documents dobara upload karne honge (nikale gaye facts save rehte hain). Har file 8 MB se chhoti rakhein.</div>
+      <div class="row">
+        <button class="btn" id="analyzeBtn" onclick="analyzeDocs()">✦ AI se Analyze karein</button>
+        <button class="btn ghost" onclick="show('facts')">Skip — facts khud bharein</button>
+      </div>
+      <div class="status" id="anStatus"></div>
+    </div>
+  </section>
+
+  <!-- ============ FACTS ============ -->
+  <section id="view-facts" class="hidden">
+    <h2>Case ke <span class="grad-text">Facts</span></h2>
+    <p class="sub">AI ne jo nikala hai use jaanchein aur sudharein — galat tathya par draft bhi galat banega.</p>
+    <div id="confBox"></div>
+    <div class="card">
+      <h3>FIR Details</h3>
+      <div class="grid2">
+        <div><label>FIR Number</label><input type="text" id="f_fir"></div>
+        <div><label>Police Station</label><input type="text" id="f_ps"></div>
+        <div><label>District</label><input type="text" id="f_dist"></div>
+        <div><label>Sections — comma se</label><input type="text" id="f_sections" placeholder="BNS 303(2), BNS 331(4)"></div>
+        <div><label>Incident date</label><input type="text" id="f_idate" placeholder="12/03/2026"></div>
+        <div><label>FIR date</label><input type="text" id="f_fdate" placeholder="13/03/2026"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Parties</h3>
+      <div class="grid2">
+        <div><label>Abhiyukt / Applicant ka naam</label><input type="text" id="f_accused"></div>
+        <div><label>Pita ka naam</label><input type="text" id="f_father"></div>
+        <div><label>Umra</label><input type="text" id="f_age"></div>
+        <div><label>Pata (Address)</label><input type="text" id="f_addr"></div>
+        <div><label>Complainant / Mukhbir</label><input type="text" id="f_comp"></div>
+        <div><label>Court (jahan application lagegi)</label><input type="text" id="f_court" placeholder="Sessions Judge, Agra"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Brief Facts</h3>
+      <textarea id="f_facts" rows="6" placeholder="Abhiyojan ke anusaar..."></textarea>
+    </div>
+    <div class="row"><button class="btn" onclick="saveFacts(true)">Save & Continue →</button></div>
+  </section>
+
+  <!-- ============ QUESTIONNAIRE ============ -->
+  <section id="view-quest" class="hidden">
+    <h2>Zamanat ke <span class="grad-text">Grounds</span></h2>
+    <p class="sub">Jo grounds is case me lagoo hote hain unhe chunein — inhi par draft ki dalilein banengi.</p>
+    <div class="card">
+      <h3>Custody & History</h3>
+      <div class="grid2">
+        <div><label>Custody me kab se</label><input type="text" id="q_custody" placeholder="15/03/2026 se zila jail me"></div>
+        <div><label>Pichhli bail applications</label>
+          <select id="q_prev">
+            <option value="none">Pehli application hai</option>
+            <option value="rejected_lower">Neeche ki court se kharij</option>
+            <option value="withdrawn">Wapas li gayi thi</option>
+          </select>
+        </div>
+      </div>
+      <label>Application type</label>
+      <select id="q_type">
+        <option value="regular">Regular Bail (Sec. 480/483 BNSS)</option>
+        <option value="anticipatory">Anticipatory Bail (Sec. 482 BNSS)</option>
+      </select>
+    </div>
+    <div class="card">
+      <h3>Grounds chunein</h3>
+      <div id="grounds"></div>
+      <label>Anya / case-specific grounds</label>
+      <textarea id="q_custom" rows="3" placeholder="Jaise: FIR me naam nahi, baad me 161 ke bayan me aaya..."></textarea>
+    </div>
+    <div class="card">
+      <h3>Advocate & Language</h3>
+      <div class="grid2">
+        <div><label>Advocate ka naam</label><input type="text" id="q_adv"></div>
+        <div><label>Enrolment No. (optional)</label><input type="text" id="q_enr"></div>
+      </div>
+      <label>Draft ki bhasha</label>
+      <select id="q_lang">
+        <option value="hindi">Hindi (Devanagari)</option>
+        <option value="english">English</option>
+      </select>
+    </div>
+    <div class="row"><button class="btn" id="genBtn" onclick="generateDraft()">✦ Court-Ready Draft banayein</button></div>
+    <div class="status" id="genStatus"></div>
+  </section>
+
+  <!-- ============ DRAFT ============ -->
+  <section id="view-draft" class="hidden">
+    <h2>Draft — <span class="grad-text">Bail Application</span></h2>
+    <p class="sub">Neeche edit kar sakte hain. File karne se pehle verify karna advocate ki zimmedari hai.</p>
+    <div class="alert">Is prototype me AI ko judgments cite karne se roka gaya hai — citation aap khud verified source se jodein.</div>
+    <textarea id="draftBox" spellcheck="false"></textarea>
+    <div class="row">
+      <button class="btn" onclick="downloadDoc()">↓ Download (.doc)</button>
+      <button class="btn ghost" onclick="copyDraft()">Copy karein</button>
+      <button class="btn ghost" onclick="show('quest')">Grounds badal kar dobara</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Mirai Lex Prototype · AI-assisted drafting — advocate verification required · Data aapke browser me local rehta hai · © 2026
+</footer>
+
+<script>
+/* ============ STORAGE (localStorage + in-memory fallback) ============ */
+var MEM = {};
+function sget(k){ try{ return localStorage.getItem(k); }catch(e){ return MEM[k]||null; } }
+function sset(k,v){ try{ localStorage.setItem(k,v); }catch(e){ MEM[k]=v; } }
+
+var state = { apiKey: sget('mlx_gkey')||'', cases: JSON.parse(sget('mlx_cases')||'[]'), currentId: null, files: [] };
+function persist(){ sset('mlx_cases', JSON.stringify(state.cases)); }
+function cur(){ return state.cases.find(function(c){return c.id===state.currentId;}); }
+
+/* ============ NAVIGATION ============ */
+var VIEWS=['setup','cases','upload','facts','quest','draft'];
+function show(v){
+  VIEWS.forEach(function(x){ document.getElementById('view-'+x).classList.add('hidden'); });
+  document.getElementById('view-'+v).classList.remove('hidden');
+  document.querySelectorAll('.step').forEach(function(s){ s.classList.toggle('active', s.dataset.view===v); });
+  var c=cur();
+  document.getElementById('fileNo').textContent = c ? c.title : 'Prototype';
+  if(v==='cases') renderCases();
+  if(v==='facts') fillFacts();
+  if(v==='quest') renderGrounds();
+  if(v==='draft'){ var cc=cur(); if(cc) document.getElementById('draftBox').value=cc.draft||''; }
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.step').forEach(function(s){
+  s.addEventListener('click',function(){
+    var v=s.dataset.view;
+    if(v!=='cases' && !cur()){ alert('Pehle ek case chunein ya banayein.'); return; }
+    show(v);
+  });
+});
+
+/* ============ SETUP ============ */
+function saveKey(){
+  var k=document.getElementById('apiKey').value.trim();
+  if(!k){ alert('API key daalein.'); return; }
+  state.apiKey=k; sset('mlx_gkey',k); show('cases');
+}
+
+/* ============ CASES ============ */
+function createCase(){
+  var t=document.getElementById('ncTitle').value.trim();
+  var cl=document.getElementById('ncClient').value.trim();
+  if(!t){ alert('Case ka naam daalein.'); return; }
+  var c={ id:Date.now().toString(36), title:t, client:cl, created:new Date().toLocaleDateString('en-IN'),
+          facts:{accused:cl}, quest:{}, draft:'' };
+  state.cases.unshift(c); state.currentId=c.id; state.files=[]; persist();
+  document.getElementById('ncTitle').value=''; document.getElementById('ncClient').value='';
+  renderDocs(); show('upload');
+}
+function openCase(id){ state.currentId=id; state.files=[]; renderDocs(); show('upload'); }
+function delCase(id,ev){
+  ev.stopPropagation();
+  if(!confirm('Ye case delete karein?')) return;
+  state.cases=state.cases.filter(function(c){return c.id!==id;});
+  if(state.currentId===id) state.currentId=null;
+  persist(); renderCases();
+}
+function renderCases(){
+  var ul=document.getElementById('caseList'); ul.innerHTML='';
+  if(!state.cases.length){ ul.innerHTML='<li style="cursor:default;color:var(--dim)">Abhi koi case nahi — upar se naya banayein.</li>'; return; }
+  state.cases.forEach(function(c){
+    var li=document.createElement('li');
+    li.onclick=function(){ openCase(c.id); };
+    li.innerHTML='<div><div class="cname">'+esc(c.title)+(c.draft?'<span class="badge-draft">Draft ready</span>':'')+'</div><div class="cmeta">'+esc(c.client||'')+' · '+c.created+'</div></div>'+
+      '<button class="btn ghost sm" onclick="delCase(\''+c.id+'\',event)">Delete</button>';
+    ul.appendChild(li);
+  });
+}
+function esc(s){ return (s||'').replace(/[&<>"]/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m];}); }
+
+/* ============ UPLOAD ============ */
+document.getElementById('fileInput').addEventListener('change',function(e){
+  var fs=Array.prototype.slice.call(e.target.files);
+  fs.forEach(function(f){
+    if(f.size>8*1024*1024){ alert(f.name+' 8MB se badi hai — skip.'); return; }
+    state.files.push(f);
+  });
+  renderDocs(); e.target.value='';
+});
+function renderDocs(){
+  var ul=document.getElementById('docList'); ul.innerHTML='';
+  state.files.forEach(function(f,i){
+    var li=document.createElement('li');
+    li.innerHTML='<span>'+esc(f.name)+'</span><span><span class="tag">'+(f.type==='application/pdf'?'PDF':'IMG')+'</span> <button class="btn ghost sm" onclick="rmDoc('+i+')">Hatayein</button></span>';
+    ul.appendChild(li);
+  });
+}
+function rmDoc(i){ state.files.splice(i,1); renderDocs(); }
+
+function fileToB64(f){
+  return new Promise(function(res,rej){
+    var r=new FileReader();
+    r.onload=function(){ res(r.result.split(',')[1]); };
+    r.onerror=function(){ rej(new Error('Read failed: '+f.name)); };
+    r.readAsDataURL(f);
+  });
+}
+
+/* ============ GEMINI API (free tier) ============ */
+function callGemini(parts, maxTokens){
+  return fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(state.apiKey),{
+    method:'POST',
+    headers:{ 'Content-Type':'application/json' },
+    body:JSON.stringify({
+      contents:[{ role:'user', parts:parts }],
+      generationConfig:{ maxOutputTokens:maxTokens||3000, temperature:0.4 }
+    })
+  }).then(function(r){
+    if(!r.ok) return r.json().then(function(j){ throw new Error((j.error&&j.error.message)||('API error '+r.status)); });
+    return r.json();
+  }).then(function(d){
+    var cand=d.candidates&&d.candidates[0];
+    if(!cand||!cand.content||!cand.content.parts) throw new Error('AI se khali jawab aaya — dobara try karein.');
+    return cand.content.parts.map(function(p){return p.text||'';}).join('\n');
+  });
+}
+
+/* ============ ANALYZE ============ */
+var EXTRACT_PROMPT = 'Aap ek Indian criminal law paralegal ho. Upar diye gaye case documents (FIR/charge sheet/statements/reports) ko dhyan se padho aur NEECHE DIYE SCHEMA me SIRF valid JSON return karo — koi markdown, koi explanation nahi.\n'+
+'{"fir_number":"","police_station":"","district":"","court":"","sections":["BNS/IPC dhaarayein jaisi likhi hain waisi"],"accused_name":"","father_name":"","age":"","address":"","complainant":"","incident_date":"","fir_date":"","brief_facts":"5-8 line ka saraansh, Hindi me, abhiyojan ke anusaar","confidence_notes":"Jahan aap unsure ho ya document me saaf nahi likha — Hindi me batao. Kuch bhi GUESS mat karo; jo nahi mila use khali chhodo aur yahan note karo."}\n'+
+'Rule: Sirf wahi likho jo documents me actually likha hai. Andaza lagana sakht mana hai.';
+
+function analyzeDocs(){
+  var c=cur(); if(!c){ show('cases'); return; }
+  if(!state.apiKey){ show('setup'); return; }
+  if(!state.files.length){ alert('Pehle documents upload karein.'); return; }
+  var st=document.getElementById('anStatus');
+  var btn=document.getElementById('analyzeBtn');
+  btn.disabled=true; st.innerHTML='<span class="spinner"></span>Documents padhe ja rahe hain… (30-60 sec)';
+  Promise.all(state.files.map(function(f){
+    return fileToB64(f).then(function(b64){
+      return { inline_data:{ mime_type:f.type, data:b64 } };
+    });
+  })).then(function(parts){
+    parts.push({ text:EXTRACT_PROMPT });
+    return callGemini(parts, 2000);
+  }).then(function(text){
+    var clean=text.replace(/```json|```/g,'').trim();
+    var a=clean.indexOf('{'), b=clean.lastIndexOf('}');
+    if(a===-1||b===-1) throw new Error('AI se sahi format nahi mila — dobara try karein.');
+    var j=JSON.parse(clean.slice(a,b+1));
+    c.facts={ fir:j.fir_number||'', ps:j.police_station||'', dist:j.district||'', court:j.court||'',
+      sections:(j.sections||[]).join(', '), accused:j.accused_name||c.client||'', father:j.father_name||'',
+      age:j.age||'', addr:j.address||'', comp:j.complainant||'', idate:j.incident_date||'',
+      fdate:j.fir_date||'', facts:j.brief_facts||'', conf:j.confidence_notes||'' };
+    persist(); btn.disabled=false; st.textContent='';
+    show('facts');
+  }).catch(function(e){
+    btn.disabled=false;
+    st.innerHTML='<span class="err">Error: '+esc(e.message)+'</span> — dobara try karein ya facts khud bharein.';
+  });
+}
+
+/* ============ FACTS ============ */
+var FMAP={fir:'f_fir',ps:'f_ps',dist:'f_dist',sections:'f_sections',idate:'f_idate',fdate:'f_fdate',accused:'f_accused',father:'f_father',age:'f_age',addr:'f_addr',comp:'f_comp',court:'f_court',facts:'f_facts'};
+function fillFacts(){
+  var c=cur(); if(!c) return; var f=c.facts||{};
+  Object.keys(FMAP).forEach(function(k){ document.getElementById(FMAP[k]).value=f[k]||''; });
+  var cb=document.getElementById('confBox');
+  cb.innerHTML = f.conf ? '<div class="confnote"><b>AI ke doubt (zaroor jaanchein):</b> '+esc(f.conf)+'</div>' : '';
+}
+function saveFacts(next){
+  var c=cur(); if(!c) return; c.facts=c.facts||{};
+  Object.keys(FMAP).forEach(function(k){ c.facts[k]=document.getElementById(FMAP[k]).value.trim(); });
+  persist(); if(next) show('quest');
+}
+
+/* ============ GROUNDS ============ */
+var GROUNDS=[
+  ['false','Abhiyukt ko jhoothe tathyon par ranjishan fasaya gaya hai'],
+  ['antecedent','Abhiyukt ka koi criminal antecedent/itihaas nahi hai'],
+  ['resident','Abhiyukt sthaniya sthayi nivasi hai — farar hone ki sambhavna nahi'],
+  ['invest','Vivechna poorn ho chuki hai / abhiyukt se koi baramadgi shesh nahi'],
+  ['delay','FIR darj karne me aspashtikrit vilamb hai'],
+  ['omnibus','FIR me abhiyukt ki bhumika samanya/omnibus hai, koi vishisht bhumika nahi'],
+  ['breadwinner','Abhiyukt parivar ka ekmatra kamane wala sadasya hai'],
+  ['medical','Abhiyukt ki medical sthiti gambhir hai'],
+  ['parity','Sah-abhiyukt ko isi maamle me zamanat mil chuki hai (parity)'],
+  ['trial','Trial me lamba samay lagega; lambi custody se koi uddeshya siddh nahi hoga'],
+  ['cooperate','Abhiyukt vivechna/trial me poorn sahyog karne ko taiyar hai']
+];
+function renderGrounds(){
+  var c=cur(); if(!c) return;
+  var box=document.getElementById('grounds'); box.innerHTML='';
+  var sel=(c.quest&&c.quest.grounds)||[];
+  GROUNDS.forEach(function(g){
+    var d=document.createElement('label'); d.className='chk';
+    d.innerHTML='<input type="checkbox" value="'+g[0]+'" '+(sel.indexOf(g[0])>-1?'checked':'')+'><span>'+g[1]+'</span>';
+    box.appendChild(d);
+  });
+  var q=c.quest||{};
+  document.getElementById('q_custody').value=q.custody||'';
+  document.getElementById('q_prev').value=q.prev||'none';
+  document.getElementById('q_type').value=q.type||'regular';
+  document.getElementById('q_custom').value=q.custom||'';
+  document.getElementById('q_adv').value=q.adv||'';
+  document.getElementById('q_enr').value=q.enr||'';
+  document.getElementById('q_lang').value=q.lang||'hindi';
+}
+function saveQuest(){
+  var c=cur(); if(!c) return;
+  var sel=Array.prototype.slice.call(document.querySelectorAll('#grounds input:checked')).map(function(i){return i.value;});
+  c.quest={ grounds:sel, custody:document.getElementById('q_custody').value.trim(),
+    prev:document.getElementById('q_prev').value, type:document.getElementById('q_type').value,
+    custom:document.getElementById('q_custom').value.trim(), adv:document.getElementById('q_adv').value.trim(),
+    enr:document.getElementById('q_enr').value.trim(), lang:document.getElementById('q_lang').value };
+  persist();
+}
+
+/* ============ DRAFT ============ */
+function generateDraft(){
+  var c=cur(); if(!c) return;
+  if(!state.apiKey){ show('setup'); return; }
+  saveQuest();
+  var f=c.facts||{}, q=c.quest||{};
+  var gtext=GROUNDS.filter(function(g){return q.grounds.indexOf(g[0])>-1;}).map(function(g){return '- '+g[1];}).join('\n');
+  if(q.custom) gtext+='\n- '+q.custom;
+  var lang = q.lang==='hindi' ? 'Formal Hindi (Devanagari) me — jaisi district court ki drafting hoti hai' : 'Formal Indian legal English me';
+  var atype = q.type==='anticipatory' ? 'Anticipatory Bail Application under Section 482 BNSS, 2023' : 'Regular Bail Application under Section 480/483 BNSS, 2023';
+
+  var prompt = 'Aap ek senior Indian criminal advocate ke drafting assistant ho. Neeche diye gaye case facts se ek COURT-READY '+atype+' draft karo.\n\n'+
+  '=== CASE FACTS ===\n'+
+  'Court: '+(f.court||'[Court ka naam]')+'\nFIR No: '+(f.fir||'—')+' | PS: '+(f.ps||'—')+' | District: '+(f.dist||'—')+'\n'+
+  'Sections: '+(f.sections||'—')+'\nApplicant/Abhiyukt: '+(f.accused||'—')+' s/o '+(f.father||'—')+', umra '+(f.age||'—')+', pata: '+(f.addr||'—')+'\n'+
+  'Complainant: '+(f.comp||'—')+'\nIncident date: '+(f.idate||'—')+' | FIR date: '+(f.fdate||'—')+'\n'+
+  'Custody: '+(q.custody||'—')+' | Previous bail: '+(q.prev||'none')+'\n'+
+  'Brief facts (prosecution ke anusaar): '+(f.facts||'—')+'\n\n'+
+  '=== GROUNDS (inhi par dalilein banao) ===\n'+(gtext||'- General grounds')+'\n\n'+
+  '=== DRAFTING RULES (sakht) ===\n'+
+  '1. Bhasha: '+lang+'.\n'+
+  '2. Structure: Court ka naam/heading → Case title (applicant vs State) → Application heading → numbered paragraphs (facts, grounds) → Prayer → Place/Date → Advocate signature block'+(q.adv?(' (Advocate: '+q.adv+(q.enr?', Enrolment: '+q.enr:'')+')'):'')+'.\n'+
+  '3. KOI JUDGMENT YA CASE LAW CITE MAT KARO — bilkul nahi. Citation advocate khud jodega.\n'+
+  '4. Koi tathya invent mat karo — sirf upar diye facts use karo. Jahan info missing hai wahan [BRACKET PLACEHOLDER] daalo.\n'+
+  '5. Prayer me appropriate relief maango (release on bail with sureties / anticipatory bail as applicable).\n'+
+  '6. Output me SIRF draft ka text do — koi explanation, koi markdown headers, koi preamble nahi.';
+
+  var btn=document.getElementById('genBtn'), st=document.getElementById('genStatus');
+  btn.disabled=true; st.innerHTML='<span class="spinner"></span>Draft ban raha hai… (30-60 sec)';
+  callGemini([{text:prompt}], 4000).then(function(text){
+    c.draft=text.trim(); persist();
+    btn.disabled=false; st.textContent='';
+    show('draft');
+  }).catch(function(e){
+    btn.disabled=false;
+    st.innerHTML='<span class="err">Error: '+esc(e.message)+'</span>';
+  });
+}
+
+function copyDraft(){
+  var t=document.getElementById('draftBox');
+  t.select(); document.execCommand('copy');
+  alert('Draft copy ho gaya.');
+}
+function downloadDoc(){
+  var c=cur(); var text=document.getElementById('draftBox').value;
+  if(c){ c.draft=text; persist(); }
+  var body=esc(text).replace(/\n/g,'<br>');
+  var html='<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:"Mangal","Times New Roman",serif;font-size:14pt;line-height:1.8;margin:1in}</style></head><body>'+body+'</body></html>';
+  var blob=new Blob(['\ufeff'+html],{type:'application/msword'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=((c&&c.title)||'bail-application').replace(/[^\w\u0900-\u097F -]/g,'')+'.doc';
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+/* ============ INIT ============ */
+(function(){
+  var dv=document.getElementById('draftBox');
+  dv.addEventListener('input',function(){ var c=cur(); if(c){ c.draft=dv.value; persist(); } });
+  if(!state.apiKey) show('setup'); else show('cases');
+})();
+</script>
+</body>
+</html>
