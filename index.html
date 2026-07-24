@@ -460,7 +460,7 @@ function fileToB64(f){
 
 /* ============ GEMINI API (free tier) ============ */
 function callGemini(parts, maxTokens){
-  return fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(state.apiKey),{
+  return fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key='+encodeURIComponent(state.apiKey),{
     method:'POST',
     headers:{ 'Content-Type':'application/json' },
     body:JSON.stringify({
