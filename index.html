@@ -459,13 +459,15 @@ function fileToB64(f){
 }
 
 /* ============ GEMINI API (free tier) ============ */
-function callGemini(parts, maxTokens){
+function callGemini(parts, maxTokens, jsonMode){
+  var gc={ maxOutputTokens:maxTokens||8000, temperature:0.4 };
+  if(jsonMode) gc.responseMimeType='application/json';
   return fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key='+encodeURIComponent(state.apiKey),{
     method:'POST',
     headers:{ 'Content-Type':'application/json' },
     body:JSON.stringify({
       contents:[{ role:'user', parts:parts }],
-      generationConfig:{ maxOutputTokens:maxTokens||3000, temperature:0.4 }
+      generationConfig:gc
     })
   }).then(function(r){
     if(!r.ok) return r.json().then(function(j){ throw new Error((j.error&&j.error.message)||('API error '+r.status)); });
@@ -473,9 +475,12 @@ function callGemini(parts, maxTokens){
   }).then(function(d){
     var cand=d.candidates&&d.candidates[0];
     if(!cand||!cand.content||!cand.content.parts) throw new Error('AI se khali jawab aaya — dobara try karein.');
-    return cand.content.parts.map(function(p){return p.text||'';}).join('\n');
+    var out=cand.content.parts.filter(function(p){return !p.thought;}).map(function(p){return p.text||'';}).join('\n').trim();
+    if(!out) throw new Error('AI se khali jawab aaya — dobara try karein.');
+    return out;
   });
 }
+
 
 /* ============ ANALYZE ============ */
 var EXTRACT_PROMPT = 'Aap ek Indian criminal law paralegal ho. Upar diye gaye case documents (FIR/charge sheet/statements/reports) ko dhyan se padho aur NEECHE DIYE SCHEMA me SIRF valid JSON return karo — koi markdown, koi explanation nahi.\n'+
@@ -495,7 +500,7 @@ function analyzeDocs(){
     });
   })).then(function(parts){
     parts.push({ text:EXTRACT_PROMPT });
-    return callGemini(parts, 2000);
+    return callGemini(parts, 8000, true);
   }).then(function(text){
     var clean=text.replace(/```json|```/g,'').trim();
     var a=clean.indexOf('{'), b=clean.lastIndexOf('}');
@@ -598,7 +603,7 @@ function generateDraft(){
 
   var btn=document.getElementById('genBtn'), st=document.getElementById('genStatus');
   btn.disabled=true; st.innerHTML='<span class="spinner"></span>Draft ban raha hai… (30-60 sec)';
-  callGemini([{text:prompt}], 4000).then(function(text){
+  callGemini([{text:prompt}], 16000).then(function(text){
     c.draft=text.trim(); persist();
     btn.disabled=false; st.textContent='';
     show('draft');
